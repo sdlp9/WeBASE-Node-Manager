@@ -22,7 +22,17 @@
 
 
 	<insert id="add" parameterType="com.webank.webase.node.mgr.method.entity.TbMethod">
-		REPLACE INTO tb_method(method_id,group_id,abi_info,method_type,contract_type,create_time,modify_time)
+		<choose>
+		  <when test="_databaseId == 'dm'">
+		    MERGE INTO tb_method t USING dual ON (t.method_id = #{methodId} and t.group_id = #{groupId})
+		    WHEN MATCHED THEN UPDATE SET
+		        abi_info = #{abiInfo}, method_type = #{methodType}, contract_type = #{contractType},
+		        create_time = CURRENT_TIMESTAMP, modify_time = CURRENT_TIMESTAMP
+		    WHEN NOT MATCHED THEN INSERT
+		  </when>
+		  <otherwise>REPLACE INTO tb_method</otherwise>
+		</choose>
+		(method_id,group_id,abi_info,method_type,contract_type,create_time,modify_time)
 		VALUES (#{methodId},#{groupId},#{abiInfo},#{methodType},#{contractType},now(),now())
 	</insert>
 

@@ -28,6 +28,8 @@ public interface TableMapper {
 
     int deleteByTableName(@Param("tableName") String tableName);
 
+    int createIndex(@Param("tableName") String tableName, @Param("columnName") String columnName);
+
     int createTbBlock(@Param("tableName") String tableName);
 
     int createTransHash(@Param("tableName") String tableName);

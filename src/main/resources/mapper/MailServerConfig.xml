@@ -47,10 +47,31 @@
     </resultMap>
 
 
+    <sql id="enableColumn" databaseId="dm">"ENABLE"</sql>
+    <sql id="enableColumn" databaseId="mysql">enable</sql>
+
     <insert id="add" parameterType="com.webank.webase.node.mgr.alert.mail.server.config.entity.TbMailServerConfig">
-        REPLACE INTO tb_mail_server_config(server_id,server_name,host,port,username,password,
+        <choose>
+          <when test="_databaseId == 'dm'">
+            MERGE INTO tb_mail_server_config t USING dual ON (t.server_id = #{serverId})
+            WHEN MATCHED THEN UPDATE SET
+                server_name = #{serverName}, host = #{host}, port = #{port}, username = #{username},
+                password = #{password}, protocol = #{protocol},
+                default_encoding = #{defaultEncoding}, create_time = CURRENT_TIMESTAMP,
+                modify_time = CURRENT_TIMESTAMP, authentication = #{authentication},
+                starttls_enable = #{starttlsEnable}, starttls_required = #{starttlsRequired},
+                socket_factory_port = #{socketFactoryPort},
+                socket_factory_class = #{socketFactoryClass},
+                socket_factory_fallback = #{socketFactoryFallback}, "ENABLE" = #{enable},
+                connection_timeout = #{connectionTimeout}, timeout = #{timeout},
+                write_timeout = #{writeTimeout}
+            WHEN NOT MATCHED THEN INSERT
+          </when>
+          <otherwise>REPLACE INTO tb_mail_server_config</otherwise>
+        </choose>
+        (server_id,server_name,host,port,username,password,
         protocol,default_encoding,create_time,modify_time,authentication,starttls_enable,
-        starttls_required,socket_factory_port,socket_factory_class,socket_factory_fallback,enable,
+        starttls_required,socket_factory_port,socket_factory_class,socket_factory_fallback,<include refid="enableColumn"/>,
         connection_timeout,timeout,write_timeout)
         VALUES (#{serverId},#{serverName},#{host},#{port},#{username},#{password},
         #{protocol},#{defaultEncoding}, now(), now(), #{authentication},#{starttlsEnable},
@@ -105,7 +126,7 @@
             ,socket_factory_fallback = #{socketFactoryFallback}
         </if>
         <if test="enable != null">
-            ,enable = #{enable}
+            ,<include refid="enableColumn"/> = #{enable}
         </if>
         <if test="connectionTimeout != null and connectionTimeout != ''">
             ,connection_timeout = #{connectionTimeout}

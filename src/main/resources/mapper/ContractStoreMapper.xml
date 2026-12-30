@@ -27,9 +27,22 @@
   </resultMap>
 
   <insert id="saveContractStore" parameterType="com.webank.webase.node.mgr.appintegration.contractstore.entity.TbContractStore">
-    INSERT INTO tb_contract_store(app_key,contract_name,contract_version,account,contract_source,contract_abi,bytecode_bin,create_time,modify_time)
+    <choose>
+      <when test="_databaseId == 'dm'">
+        MERGE INTO tb_contract_store t USING dual ON (t.app_key = #{appKey} and t.contract_name = #{contractName}
+            and t.contract_version = #{contractVersion})
+        WHEN MATCHED THEN UPDATE SET
+            account = #{account}, contract_source = #{contractSource}, contract_abi = #{contractAbi},
+            bytecode_bin = #{bytecodeBin}, modify_time = CURRENT_TIMESTAMP
+        WHEN NOT MATCHED THEN INSERT
+      </when>
+      <otherwise>INSERT INTO tb_contract_store</otherwise>
+    </choose>
+    (app_key,contract_name,contract_version,account,contract_source,contract_abi,bytecode_bin,create_time,modify_time)
     VALUES(#{appKey},#{contractName},#{contractVersion},#{account},#{contractSource},#{contractAbi},#{bytecodeBin},NOW(),NOW())
-    ON DUPLICATE KEY UPDATE account=#{account},contract_source=#{contractSource},contract_abi=#{contractAbi},bytecode_bin=#{bytecodeBin},modify_time=NOW()
+    <if test="_databaseId != 'dm'">
+      ON DUPLICATE KEY UPDATE account=#{account},contract_source=#{contractSource},contract_abi=#{contractAbi},bytecode_bin=#{bytecodeBin},modify_time=NOW()
+    </if>
   </insert>
 
   <select id="countOfContractStore" parameterType="com.webank.webase.node.mgr.appintegration.contractstore.entity.ContractStoreParam"
@@ -62,7 +75,7 @@
       order by modify_time ${flagSortedByTime}
     </if>
     <if test="start != null and pageSize != null">
-      limit #{start},#{pageSize}
+      limit #{pageSize} offset #{start}
     </if>
   </select>
 

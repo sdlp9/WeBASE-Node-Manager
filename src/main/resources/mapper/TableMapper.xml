@@ -4,18 +4,44 @@
 
 <mapper namespace="com.webank.webase.node.mgr.table.TableMapper">
 
-  <select id="queryTables" resultType="java.lang.String">
+  <select id="queryTables" databaseId="dm" resultType="java.lang.String">
+    select table_name from user_tables
+    <if test="tableName != null">
+      where table_name = upper(#{tableName})
+    </if>
+  </select>
+
+  <select id="queryTables" databaseId="mysql" resultType="java.lang.String">
     select table_name from information_schema.tables where table_schema=#{dbName}
     <if test="tableName != null">
       and table_name = #{tableName}
     </if>
   </select>
 
-  <update id="dropTable" parameterType="java.lang.String">
+  <update id="dropTable">
       drop table if exists ${tableName}
   </update>
 
-  <update id="createTbBlock" parameterType="java.lang.String">
+  <update id="createIndex" databaseId="dm">
+    CREATE INDEX IF NOT EXISTS idx_${tableName}_${columnName} ON ${tableName} (${columnName})
+  </update>
+
+  <update id="createTbBlock" databaseId="dm">
+    CREATE TABLE IF NOT EXISTS ${tableName} (
+        pk_hash varchar(128 CHAR) NOT NULL,
+        block_timestamp TIMESTAMP(0) NOT NULL,
+        block_number bigint NOT NULL,
+        sealer_index int NOT NULL,
+        sealer varchar(250 CHAR),
+        trans_count bigint DEFAULT 0,
+        create_time TIMESTAMP(0),
+        modify_time TIMESTAMP(0),
+        gas_used varchar(64 CHAR),
+        PRIMARY KEY (pk_hash)
+    )
+  </update>
+
+  <update id="createTbBlock" databaseId="mysql" parameterType="java.lang.String">
     CREATE TABLE IF NOT EXISTS ${tableName}(
         pk_hash varchar(128) NOT NULL COMMENT '块hash值',
         block_timestamp datetime NOT NULL COMMENT '出块时间',
@@ -31,7 +57,26 @@
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='区块信息表';
   </update>
 
-  <update id="createTransHash" parameterType="java.lang.String">
+  <update id="createTransHash" databaseId="dm">
+    CREATE TABLE IF NOT EXISTS ${tableName} (
+        trans_hash varchar(128 CHAR) NOT NULL,
+        trans_number bigint IDENTITY(1,1),
+        block_number bigint NOT NULL,
+        trans_from varchar(64 CHAR),
+        trans_to varchar(64 CHAR),
+        block_timestamp TIMESTAMP(0) NOT NULL,
+        statistics_flag int DEFAULT 1,
+        create_time TIMESTAMP(0),
+        modify_time TIMESTAMP(0),
+        gas_used varchar(64 CHAR),
+        status varchar(10 CHAR),
+        extra_data varchar(1024 CHAR),
+        app_id varchar(64 CHAR),
+        PRIMARY KEY (trans_hash)
+    )
+  </update>
+
+  <update id="createTransHash" databaseId="mysql" parameterType="java.lang.String">
     CREATE TABLE IF NOT EXISTS ${tableName} (
         trans_hash varchar(128) NOT NULL COMMENT '交易hash',
         trans_number bigint(25) NOT NULL AUTO_INCREMENT COMMENT '交易数',
@@ -53,12 +98,33 @@
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='交易hash信息表';
   </update>
 
-  <delete id="deleteByTableName" parameterType="java.lang.String">
+  <delete id="deleteByTableName" databaseId="dm">
+    delete from ${tableName} where rownum &lt;= 1000
+  </delete>
+
+  <delete id="deleteByTableName" databaseId="mysql" parameterType="java.lang.String">
         delete from ${tableName} limit 1000
   </delete>
 
 
-  <update id="createUserTransactionMonitor" parameterType="java.lang.String">
+  <update id="createUserTransactionMonitor" databaseId="dm">
+    CREATE TABLE IF NOT EXISTS ${tableName} (
+        user_name varchar(128 CHAR) NOT NULL,
+        user_type tinyint DEFAULT 0,
+        contract_name varchar(128 CHAR) NOT NULL,
+        contract_address varchar(64 CHAR),
+        interface_name varchar(32 CHAR),
+        trans_type tinyint DEFAULT 0,
+        trans_unusual_type tinyint DEFAULT 0,
+        trans_count int NOT NULL,
+        trans_hashs varchar(1024 CHAR),
+        trans_hash_lastest varchar(128 CHAR),
+        create_time TIMESTAMP(0),
+        modify_time TIMESTAMP(0)
+    )
+  </update>
+
+  <update id="createUserTransactionMonitor" databaseId="mysql" parameterType="java.lang.String">
     CREATE TABLE IF NOT EXISTS ${tableName} (
         user_name varchar(128) NOT NULL COMMENT '用户名称',
         user_type tinyint(4) DEFAULT '0' COMMENT '用户类型(0-正常，1-异常)',

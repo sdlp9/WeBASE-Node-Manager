@@ -22,6 +22,9 @@ public class TbContractItemSqlProvider {
     public String insertSelective(TbContractItem record) {
         SQL sql = new SQL();
         sql.INSERT_INTO("tb_contract_item");
+        if (record.getId() != null) {
+            sql.VALUES("id", "#{id,jdbcType=INTEGER}");
+        }
         if (record.getContractName() != null) {
             sql.VALUES("contract_name", "#{contractName,jdbcType=VARCHAR}");
         }

@@ -29,13 +29,24 @@
   </resultMap>
 
 
-  <insert id="add">
-    insert ignore into ${tableName}(trans_hash,trans_from,trans_to,block_number,block_timestamp,create_time,modify_time,gas_used,status,extra_data,app_id)
-    values(#{trans.transHash},#{trans.transFrom},#{trans.transTo},#{trans.blockNumber},#{trans.blockTimestamp},NOW(),NOW(),#{trans.gasUsed},#{trans.status},#{trans.extraData},#{trans.appId})
+  <sql id="insertValues">
+    (trans_hash,trans_from,trans_to,block_number,block_timestamp,create_time,modify_time,gas_used,status,extra_data,app_id)
+    values(#{trans.transHash},#{trans.transFrom},#{trans.transTo},#{trans.blockNumber},#{trans.blockTimestamp},CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,#{trans.gasUsed},#{trans.status},#{trans.extraData},#{trans.appId})
+  </sql>
+
+  <insert id="add" databaseId="dm">
+    MERGE INTO ${tableName} t USING dual ON (t.trans_hash = #{trans.transHash})
+    WHEN NOT MATCHED THEN INSERT
+    <include refid="insertValues"/>
+  </insert>
+
+  <insert id="add" databaseId="mysql">
+    INSERT IGNORE INTO ${tableName}
+    <include refid="insertValues"/>
   </insert>
 
 
-  <select id="getCount" parameterType="com.webank.webase.node.mgr.transaction.entity.TransListParam"
+  <select id="getCount"
     resultType="java.lang.Integer">
     select count(1) from ${tableName} where 1=1
     <if test="param.transHash != null and param.transHash != ''">
@@ -50,7 +61,7 @@
     select max(trans_number) - min(trans_number) + 1 from ${tableName}
   </select>
 
-  <select id="getList" parameterType="com.webank.webase.node.mgr.transaction.entity.TransListParam"
+  <select id="getList"
     resultMap="transHashMap">
     select * from ${tableName} where 1=1
     <if test="param.transHash != null and param.transHash != ''">
@@ -63,7 +74,7 @@
       order by block_number ${param.flagSortedByBlock}
     </if>
     <if test="param.start != null and param.pageSize != null">
-      limit #{param.start},#{param.pageSize}
+      limit #{param.pageSize} offset #{param.start}
     </if>
   </select>
 
@@ -78,7 +89,7 @@
         select * from ${tableName}
         where statistics_flag=1 and MOD(block_number,#{shardingTotalCount}) = #{shardingItem}
         order by block_number
-        limit 0,10000
+        limit 10000
     </select>
 
   <select id="queryMinMaxBlock" resultType="com.webank.webase.node.mgr.block.entity.MinMaxBlock">
@@ -86,7 +97,17 @@
 		from ${tableName}
 	</select>
 
-  <delete id="remove">
+  <delete id="remove" databaseId="dm">
+    delete from ${tableName} where trans_hash in (
+      select trans_hash from ${tableName}
+      where statistics_flag = 2
+        and block_number &lt;= (select max(block_number) from tb_trans_daily where group_id = #{groupId})
+      order by block_number, trans_number
+      limit #{subTransNum}
+    )
+  </delete>
+
+  <delete id="remove" databaseId="mysql">
 	   DELETE from ${tableName} 
 	   where statistics_flag = 2
 	     and block_number &lt;= (select max(block_number) blockNumber from tb_trans_daily where group_id = #{groupId})

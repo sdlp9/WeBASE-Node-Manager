@@ -26,7 +26,19 @@
 
 
     <insert id="add" parameterType="com.webank.webase.node.mgr.contract.abi.entity.AbiInfo">
-        REPLACE INTO tb_abi(group_id,account,contract_name,contract_address,contract_abi,contract_bin,
+        <choose>
+          <when test="_databaseId == 'dm'">
+            MERGE INTO tb_abi t USING dual ON (t.group_id = #{groupId} and t.account = #{account}
+                and t.contract_address = #{contractAddress})
+            WHEN MATCHED THEN UPDATE SET
+                contract_name = #{contractName}, contract_abi = #{contractAbi},
+                contract_bin = #{contractBin}, create_time = CURRENT_TIMESTAMP,
+                modify_time = CURRENT_TIMESTAMP
+            WHEN NOT MATCHED THEN INSERT
+          </when>
+          <otherwise>REPLACE INTO tb_abi</otherwise>
+        </choose>
+        (group_id,account,contract_name,contract_address,contract_abi,contract_bin,
         create_time,modify_time)
         VALUES (#{groupId},#{account},#{contractName},#{contractAddress},#{contractAbi},#{contractBin}, now(), now())
     </insert>
@@ -62,6 +74,12 @@
             resultMap="abiMap">
         select a.* from tb_abi a
         where 1=1 and group_id = #{groupId}
+        <if test="contractName != null and contractName != ''">
+            and contract_name = #{contractName}
+        </if>
+        <if test="contractAddress != null and contractAddress != ''">
+            and contract_address = #{contractAddress}
+        </if>
         <if test="account != null and account != ''">
             and account = #{account}
         </if>
@@ -69,7 +87,7 @@
             order by a.create_time ${flagSortedByTime}
         </if>
         <if test="start != null and pageSize != null">
-            limit #{start},#{pageSize}
+            limit #{pageSize} offset #{start}
         </if>
     </select>
 
@@ -141,7 +159,7 @@
             order by a.modify_time ${flagSortedByTime}
         </if>
         <if test="start != null and pageSize != null">
-            limit #{start},#{pageSize}
+            limit #{pageSize} offset #{start}
         </if>
     </select>
 
@@ -162,7 +180,7 @@
             and account = #{account}
         </if>
         <if test="partOfContractBin != null and partOfContractBin != ''">
-            and locate(contract_bin,#{partOfContractBin})
+            and instr(#{partOfContractBin},contract_bin) &gt; 0
         </if>
         limit 1
     </select>

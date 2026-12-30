@@ -27,21 +27,17 @@
       property="modifyTime"/>
   </resultMap>
 
-  <insert id="addUserRow" parameterType="com.webank.webase.node.mgr.user.entity.TbUser">
+  <insert id="addUserRow" parameterType="com.webank.webase.node.mgr.user.entity.TbUser"
+      useGeneratedKeys="true" keyProperty="userId" keyColumn="USER_ID">
     insert into
     tb_user(user_name,account,group_id,has_pk,user_type,public_key,address,sign_user_id,app_id,description,
     create_time,modify_time)
     values(#{userName},#{account},#{groupId},#{hasPk},#{userType},#{publicKey},#{address},#{signUserId},#{appId},
     #{description}, NOW(),NOW())
-    <selectKey keyProperty="userId" order="AFTER" resultType="java.lang.Integer">
-      SELECT LAST_INSERT_ID()
-    </selectKey>
   </insert>
 
 
-  <select id="countOfUser" parameterType="com.webank.webase.node.mgr.user.entity.UserParam"
-    resultType="java.lang.Integer">
-    select count(1) from tb_user where 1=1
+  <sql id="userFilters">
     <if test="groupId != null and groupId != ''">
       and group_id = #{groupId}
     </if>
@@ -54,44 +50,29 @@
     <if test="account != null and account != ''">
       and account = #{account}
     </if>
-    <if test="userName != null and userName != ''">
-      and user_name like CONCAT(#{userName},'%')
-    </if>
     <if test="commParam != null and commParam != ''">
       and (user_name like CONCAT(#{commParam},'%')
       or address like CONCAT(#{commParam},'%'))
     </if>
-    <if test="hasPk != null and hasPk != ''">
+    <if test="hasPk != null">
       and has_pk = #{hasPk}
     </if>
+  </sql>
+
+  <select id="countOfUser" parameterType="com.webank.webase.node.mgr.user.entity.UserParam"
+    resultType="java.lang.Integer">
+    select count(1) from tb_user where 1=1
+    <include refid="userFilters"/>
   </select>
 
 
   <select id="listOfUser" parameterType="com.webank.webase.node.mgr.user.entity.UserParam"
     resultMap="userMap">
     select * from tb_user where 1=1
-    <if test="groupId != null and groupId != ''">
-      and group_id = #{groupId}
-    </if>
-    <if test="userId != null and userId != ''">
-      and user_id = #{userId}
-    </if>
-    <if test="userName != null and userName != ''">
-      and user_name like CONCAT(#{userName},'%')
-    </if>
-    <if test="account != null and account != ''">
-      and account = #{account}
-    </if>
-    <if test="commParam != null and commParam != ''">
-      and user_name like CONCAT(#{commParam},'%')
-      or address like CONCAT(#{commParam},'%')
-    </if>
-    <if test="hasPk != null and hasPk != ''">
-      and has_pk = #{hasPk}
-    </if>
+    <include refid="userFilters"/>
     order by user_id desc
     <if test="start != null and pageSize != null">
-      limit #{start},#{pageSize}
+      limit #{pageSize} offset #{start}
     </if>
   </select>
 
@@ -120,7 +101,7 @@
     <if test="description != null and description != ''">
       ,description = #{description}
     </if>
-    <if test="hasPk != null and hasPk != ''">
+    <if test="hasPk != null">
       ,has_pk = #{hasPk}
     </if>
     <if test="appId != null and appId != ''">
@@ -137,6 +118,12 @@
     select user_name from tb_user where group_id = #{groupId} and address = #{address} limit 1
   </select>
   
+  <select id="queryUserEmailByAddress" resultType="java.lang.String">
+    select a.email from tb_user u
+    inner join tb_account_info a on a.account = u.account
+    where u.group_id = #{groupId} and u.address = #{address}
+  </select>
+
   <select id="querySystemUser" parameterType="java.lang.Integer" resultMap="userMap">
     select * from tb_user where user_status=1 and user_type = 2 limit 1
   </select>

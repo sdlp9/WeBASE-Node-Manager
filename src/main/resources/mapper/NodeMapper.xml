@@ -29,10 +29,20 @@
 		node_id,node_name,group_id,node_ip,p2p_port,block_number,pbft_view,node_active,create_time,modify_time
 	</sql>
 
-  <insert id="add" parameterType="com.webank.webase.node.mgr.node.entity.TbNode">
-    insert ignore into tb_node
+  <sql id="insertValues">
     (node_id,node_name,group_id,node_ip,p2p_port,description,create_time,modify_time)
-    values(#{nodeId},#{nodeName},#{groupId},#{nodeIp},#{p2pPort},#{description},NOW(),NOW())
+    values(#{nodeId},#{nodeName},#{groupId},#{nodeIp},#{p2pPort},#{description},CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+  </sql>
+
+  <insert id="add" parameterType="com.webank.webase.node.mgr.node.entity.TbNode" databaseId="dm">
+    MERGE INTO tb_node t USING dual ON (t.node_id = #{nodeId} AND t.group_id = #{groupId})
+    WHEN NOT MATCHED THEN INSERT
+    <include refid="insertValues"/>
+  </insert>
+
+  <insert id="add" parameterType="com.webank.webase.node.mgr.node.entity.TbNode" databaseId="mysql">
+    INSERT IGNORE INTO tb_node
+    <include refid="insertValues"/>
   </insert>
 
 
@@ -47,6 +57,9 @@
     </if>
     <if test="p2pPort != null and p2pPort != ''">
       and p2p_port = #{p2pPort}
+    </if>
+    <if test="nodeName != null and nodeName != ''">
+      and node_name = #{nodeName}
     </if>
     <if test="nodeIp != null and nodeIp != ''">
       and node_ip = #{nodeIp}
@@ -75,7 +88,7 @@
       order by a.modify_time ${flagSortedByTime}
     </if>
     <if test="start != null and pageSize != null">
-      limit #{start},#{pageSize}
+      limit #{pageSize} offset #{start}
     </if>
   </select>
 
@@ -155,12 +168,7 @@
 
 
   <select id="getHighestBlockHeight" resultType="java.lang.Integer">
-    SELECT COALESCE(
-      (select IFNULL(block_number,0) block_number from tb_node
-      where group_id = #{groupId}
-      order by block_number desc
-      limit 1)
-    ,0)
+    select coalesce(max(block_number), 0) from tb_node where group_id = #{groupId}
   </select>
 
 </mapper>

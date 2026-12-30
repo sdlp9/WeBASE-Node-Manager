@@ -20,7 +20,7 @@ public class TbExternalContractSqlProvider {
             "FROM tb_abi " +
             ") b on ext.contract_address=b.contract_address and ext.group_id=b.group_id " +
             "LEFT JOIN " +
-            "( SELECT distinct(contract_address),sum(trans_count) transCount,max(trans_hashs) hashs " +
+            "( SELECT contract_address,sum(trans_count) transCount,max(trans_hashs) hashs " +
             "FROM tb_user_transaction_monitor_${groupId} WHERE trans_unusual_type=1 group by contract_address" +
             ") c on ext.contract_address=c.contract_address";
         sql.SELECT(columnsWithJoin);
@@ -48,7 +48,7 @@ public class TbExternalContractSqlProvider {
         // page
         sql.ORDER_BY("b.modifyTime desc");
         if (param.getStart() != null && param.getPageSize() != null) {
-            sql.LIMIT(param.getStart() + "," +param.getPageSize());
+            sql.LIMIT("#{pageSize}").OFFSET("#{start}");
         }
         return sql.toString();
     }
@@ -101,7 +101,7 @@ public class TbExternalContractSqlProvider {
         // page
         sql.ORDER_BY("create_time ");
         if (param.getStart() != null && param.getPageSize() != null) {
-            sql.LIMIT(param.getStart() + "," +param.getPageSize());
+            sql.LIMIT("#{pageSize}").OFFSET("#{start}");
         }
         return sql.toString();
     }

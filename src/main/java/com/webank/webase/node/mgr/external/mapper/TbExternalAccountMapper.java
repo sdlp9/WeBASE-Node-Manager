@@ -13,7 +13,6 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Result;
 import org.apache.ibatis.annotations.Results;
 import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.SelectKey;
 import org.apache.ibatis.annotations.SelectProvider;
 import org.apache.ibatis.annotations.UpdateProvider;
 import org.apache.ibatis.type.JdbcType;
@@ -51,7 +50,7 @@ public interface TbExternalAccountMapper {
      * @mbg.generated
      */
     @InsertProvider(type = TbExternalAccountSqlProvider.class, method = "insertSelective")
-    @SelectKey(statement = "SELECT LAST_INSERT_ID()", keyProperty = "id", before = false, resultType = Integer.class)
+    @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "ID")
     int insertSelective(TbExternalAccount record);
 
     /**
@@ -79,7 +78,7 @@ public interface TbExternalAccountMapper {
      *
      * @mbg.generated
      */
-    @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
+    @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "ID")
     @Insert({ "<script>", "insert into tb_external_account (group_id, ", "public_key, address, ", "sign_user_id, has_pk, ", "user_name, user_status, ", "create_time, modify_time, ", "description, app_id)", "values<foreach collection=\"list\" item=\"detail\" index=\"index\" separator=\",\">(#{detail.groupId,jdbcType=INTEGER}, ", "#{detail.publicKey,jdbcType=VARCHAR}, #{detail.address,jdbcType=VARCHAR}, ", "#{detail.signUserId,jdbcType=VARCHAR}, #{detail.hasPk,jdbcType=INTEGER}, ", "#{detail.userName,jdbcType=VARCHAR}, #{detail.userStatus,jdbcType=INTEGER}, ", "#{detail.createTime,jdbcType=TIMESTAMP}, #{detail.modifyTime,jdbcType=TIMESTAMP}, ", "#{detail.description,jdbcType=VARCHAR}, #{detail.appId,jdbcType=VARCHAR})</foreach></script>" })
     int batchInsert(java.util.List<TbExternalAccount> list);
 }

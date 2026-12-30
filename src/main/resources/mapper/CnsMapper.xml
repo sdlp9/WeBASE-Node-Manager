@@ -27,7 +27,18 @@
   </resultMap>
 
   <insert id="add" parameterType="com.webank.webase.node.mgr.contract.entity.TbCns">
-    REPLACE INTO tb_cns(group_id,contract_path,contract_name,cns_name,version,contract_address,contract_abi,create_time,modify_time)
+    <choose>
+      <when test="_databaseId == 'dm'">
+        MERGE INTO tb_cns t USING dual ON (t.group_id = #{groupId} and t.cns_name = #{cnsName} and t.version = #{version})
+        WHEN MATCHED THEN UPDATE SET
+            contract_path = #{contractPath}, contract_name = #{contractName},
+            contract_address = #{contractAddress}, contract_abi = #{contractAbi},
+            create_time = CURRENT_TIMESTAMP, modify_time = CURRENT_TIMESTAMP
+        WHEN NOT MATCHED THEN INSERT
+      </when>
+      <otherwise>REPLACE INTO tb_cns</otherwise>
+    </choose>
+    (group_id,contract_path,contract_name,cns_name,version,contract_address,contract_abi,create_time,modify_time)
     VALUES (#{groupId},#{contractPath},#{contractName},#{cnsName},#{version},#{contractAddress},#{contractAbi}, now(), now())
   </insert>
 
@@ -69,7 +80,7 @@
       order by modify_time ${flagSortedByTime}
     </if>
     <if test="start != null and pageSize != null">
-      limit #{start},#{pageSize}
+      limit #{pageSize} offset #{start}
     </if>
   </select>
 

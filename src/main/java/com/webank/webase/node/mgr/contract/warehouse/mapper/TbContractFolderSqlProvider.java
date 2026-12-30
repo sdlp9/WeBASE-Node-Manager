@@ -22,6 +22,9 @@ public class TbContractFolderSqlProvider {
     public String insertSelective(TbContractFolder record) {
         SQL sql = new SQL();
         sql.INSERT_INTO("tb_contract_folder");
+        if (record.getId() != null) {
+            sql.VALUES("id", "#{id,jdbcType=INTEGER}");
+        }
         if (record.getFolderName() != null) {
             sql.VALUES("folder_name", "#{folderName,jdbcType=VARCHAR}");
         }

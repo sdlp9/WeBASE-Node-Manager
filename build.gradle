@@ -99,6 +99,7 @@ List swagger = [
 ]
 
 dependencies {
+    runtime 'com.dameng:DmJdbcDriver8:8.1.4.181'
     compile springboot,jaxb,jackson,log4j,scaffold,swagger
     compile ('org.fisco-bcos.java-sdk:fisco-bcos-java-sdk:2.9.2') {
         // 不需要连接节点，因此去除
@@ -168,13 +169,13 @@ clean {
 jar {
     destinationDir file('dist/apps')
     archiveName project.name + '.jar'
-    exclude '**/*.xml'
+    exclude { it.name.endsWith('.xml') && !it.path.startsWith('mapper/') }
     exclude '**/*.yml'
-    exclude '**/*.properties'
+    exclude { it.name.endsWith('.properties') && it.name != 'jdbc-defaults.properties' }
 
     doLast {
         copy {
-            from file('src/main/resources/')
+            from('src/main/resources/') { exclude 'jdbc-defaults.properties', 'mapper/**' }
             into 'dist/conf_template'
         }
         copy {

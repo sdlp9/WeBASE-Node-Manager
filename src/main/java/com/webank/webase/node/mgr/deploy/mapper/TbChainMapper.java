@@ -8,7 +8,6 @@ import org.apache.ibatis.annotations.InsertProvider;
 import org.apache.ibatis.annotations.Options;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.SelectKey;
 import org.apache.ibatis.annotations.Update;
 import org.apache.ibatis.annotations.UpdateProvider;
 
@@ -51,7 +50,7 @@ public interface TbChainMapper {
      * @mbg.generated
      */
     @InsertProvider(type=TbChainSqlProvider.class, method="insertSelective")
-    @SelectKey(statement="SELECT LAST_INSERT_ID()", keyProperty="id", before=false, resultType=Integer.class)
+    @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "ID")
     int insertSelective(TbChain record);
 
     /**
@@ -83,17 +82,17 @@ public interface TbChainMapper {
      *
      * @mbg.generated
      */
-    @Options(useGeneratedKeys = true,keyProperty="id",keyColumn = "id")
+    @Options(useGeneratedKeys = true,keyProperty="id",keyColumn = "ID")
     @Insert({
     "<script>",
         "insert into tb_chain (chain_name, ",
         "chain_desc, version, ",
-        "encrypt_type, chain_status, root_dir,run_type, ",
-        "create_time, modify_time,webase_sign_addr)",
+        "encrypt_type, chain_status, run_type, ",
+        "webase_sign_addr, create_time, modify_time)",
         "values<foreach collection=\"list\" item=\"detail\" index=\"index\" separator=\",\">(#{detail.chainName,jdbcType=VARCHAR}, ",
         "#{detail.chainDesc,jdbcType=VARCHAR}, #{detail.version,jdbcType=VARCHAR}, ",
-        "#{detail.encryptType,jdbcType=TINYINT}, #{detail.chainStatus,jdbcType=TINYINT},#{detail.rootDir,jdbcType=VARCHAR}, " +
-                "#{detail.runType,jdbcType=TINYINT},#{detail.webaseSignAddr,jdbcType=VARCHAR}",
+        "#{detail.encryptType,jdbcType=TINYINT}, #{detail.chainStatus,jdbcType=TINYINT}, ",
+        "#{detail.runType,jdbcType=TINYINT}, #{detail.webaseSignAddr,jdbcType=VARCHAR}, ",
         "#{detail.createTime,jdbcType=TIMESTAMP}, #{detail.modifyTime,jdbcType=TIMESTAMP})</foreach></script>"
     })
     int batchInsert(java.util.List<TbChain> list);

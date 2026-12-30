@@ -10,7 +10,6 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Result;
 import org.apache.ibatis.annotations.Results;
 import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.SelectKey;
 import org.apache.ibatis.annotations.UpdateProvider;
 import org.apache.ibatis.type.JdbcType;
 
@@ -58,7 +57,7 @@ public interface TbAgencyMapper {
      * @mbg.generated
      */
     @InsertProvider(type=TbAgencySqlProvider.class, method="insertSelective")
-    @SelectKey(statement="SELECT LAST_INSERT_ID()", keyProperty="id", before=false, resultType=Integer.class)
+    @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "ID")
     int insertSelective(TbAgency record);
 
     /**
@@ -99,7 +98,7 @@ public interface TbAgencyMapper {
      *
      * @mbg.generated
      */
-    @Options(useGeneratedKeys = true,keyProperty="id",keyColumn = "id")
+    @Options(useGeneratedKeys = true,keyProperty="id",keyColumn = "ID")
     @Insert({
     "<script>",
         "insert into tb_agency (agency_name, ",

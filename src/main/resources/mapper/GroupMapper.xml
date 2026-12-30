@@ -44,16 +44,25 @@
         front_id frontId,front_ip frontIp,front_port frontPort,create_time createTime,modify_time modifyTime,chain_id, chain_name
     </sql>
 
+    <sql id="insertGroup" databaseId="dm">
+        MERGE INTO tb_group t USING dual ON (t.group_id = #{groupId})
+        WHEN MATCHED THEN UPDATE SET node_count = #{nodeCount}, modify_time = CURRENT_TIMESTAMP
+        WHEN NOT MATCHED THEN INSERT
+    </sql>
+    <sql id="insertGroup" databaseId="mysql">INSERT INTO tb_group</sql>
+
     <insert id="save" parameterType="com.webank.webase.node.mgr.group.entity.TbGroup">
-        insert into tb_group
+        <include refid="insertGroup"/>
         (group_id,group_name,node_count,description,group_type,group_status,group_timestamp,node_id_list,create_time,modify_time,chain_id,chain_name)
         values(#{groupId},#{groupName},#{nodeCount},#{description},#{groupType},#{groupStatus},
         #{groupTimestamp},#{nodeIdList},NOW(),NOW(),#{chainId,jdbcType=INTEGER}, #{chainName,jdbcType=VARCHAR})
-        ON DUPLICATE KEY UPDATE node_count=#{nodeCount},modify_time=NOW()
+        <if test="_databaseId != 'dm'">
+            ON DUPLICATE KEY UPDATE node_count=#{nodeCount},modify_time=NOW()
+        </if>
     </insert>
 
     <insert id="insertSelective" parameterType="com.webank.webase.node.mgr.group.entity.TbGroup">
-        insert into tb_group
+        <include refid="insertGroup"/>
         <trim prefix="(" suffix=")" suffixOverrides="," >
             <if test="groupId != null" >
                 group_id,
@@ -120,7 +129,9 @@
             </if>
             NOW(),NOW(),
         </trim>
-        ON DUPLICATE KEY UPDATE node_count=#{nodeCount},modify_time=NOW()
+        <if test="_databaseId != 'dm'">
+            ON DUPLICATE KEY UPDATE node_count=#{nodeCount},modify_time=NOW()
+        </if>
     </insert>
 
     <delete id="remove" parameterType="java.lang.Integer">
@@ -139,7 +150,7 @@
         update tb_group set node_count=#{nodeCount},modify_time=NOW() where group_id=#{groupId}
     </update>
 
-    <select id="getCount" parameterType="java.lang.Integer" resultType="java.lang.Integer">
+    <select id="getCount" resultType="java.lang.Integer">
         select count(1) from tb_group where 1 = 1
         <if test="groupId != null and groupId !=''">
             and group_id = #{groupId}

@@ -30,17 +30,24 @@
  */
 package com.webank.webase.node.mgr;
 
+import java.net.URL;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
+import org.apache.ibatis.mapping.DatabaseIdProvider;
 import org.mybatis.spring.annotation.MapperScan;
+import org.mybatis.spring.boot.autoconfigure.MybatisProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
+import org.springframework.context.annotation.PropertySource;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
@@ -58,6 +65,7 @@ import springfox.documentation.swagger2.annotations.EnableSwagger2;
 @EnableAsync
 @EnableScheduling
 @SpringBootApplication
+@PropertySource("classpath:jdbc-defaults.properties")
 @EnableTransactionManagement
 @EnableSwagger2
 @EnableAspectJAutoProxy(exposeProxy = true)
@@ -67,6 +75,40 @@ public class Application {
     public static void main(String[] args) {
         SpringApplication.run(Application.class, args);
         log.info("main run success...");
+    }
+
+    @Autowired
+    public void configureMapperLocations(MybatisProperties properties) {
+        // conf/ precedes apps/ on the classpath and may contain XML from an older release.
+        URL location = Application.class.getProtectionDomain().getCodeSource().getLocation();
+        if (location.getPath().endsWith(".jar")) {
+            String path = "jar:" + location.toExternalForm() + "!/mapper/*.xml";
+            properties.setMapperLocations(new String[]{path});
+            int count = properties.resolveMapperLocations().length;
+            if (count == 0) {
+                throw new IllegalStateException("No MyBatis mappers found in " + path);
+            }
+            log.info("Loaded {} MyBatis mapper resources from {}", count, path);
+        }
+    }
+
+    @Bean
+    public DatabaseIdProvider databaseIdProvider() {
+        return dataSource -> {
+            try (Connection connection = dataSource.getConnection()) {
+                String url = connection.getMetaData().getURL();
+                String databaseId;
+                if (url != null && url.startsWith("jdbc:dm:")) {
+                    databaseId = "dm";
+                } else if (url != null && url.startsWith("jdbc:mysql:")) {
+                    databaseId = "mysql";
+                } else {
+                    throw new SQLException("Unsupported JDBC URL, expected jdbc:dm: or jdbc:mysql:");
+                }
+                log.info("MyBatis databaseId={}", databaseId);
+                return databaseId;
+            }
+        };
     }
 
     /**

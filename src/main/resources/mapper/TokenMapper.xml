@@ -15,7 +15,7 @@
          insert into tb_token (token,value,expire_time,create_time)values(#{token},#{value},#{expireTime},now())
    </insert>
 
-    <delete id="delete" parameterType="java.lang.String">
+    <delete id="delete">
 		 delete from tb_token where expire_time &lt;= NOW()
         <if test="value != null">
             or value = #{value}

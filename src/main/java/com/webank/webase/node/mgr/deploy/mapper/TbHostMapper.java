@@ -11,7 +11,6 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Result;
 import org.apache.ibatis.annotations.Results;
 import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.SelectKey;
 import org.apache.ibatis.annotations.Update;
 import org.apache.ibatis.annotations.UpdateProvider;
 import org.apache.ibatis.type.JdbcType;
@@ -59,7 +58,7 @@ public interface TbHostMapper {
      * @mbg.generated
      */
     @InsertProvider(type=TbHostSqlProvider.class, method="insertSelective")
-    @SelectKey(statement="SELECT LAST_INSERT_ID()", keyProperty="id", before=false, resultType=Integer.class)
+    @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "ID")
     int insertSelective(TbHost record);
 
     /**
@@ -101,7 +100,7 @@ public interface TbHostMapper {
      *
      * @mbg.generated
      */
-    @Options(useGeneratedKeys = true,keyProperty="id",keyColumn = "id")
+    @Options(useGeneratedKeys = true,keyProperty="id",keyColumn = "ID")
     @Insert({
     "<script>",
         "insert into tb_host (ip, ",

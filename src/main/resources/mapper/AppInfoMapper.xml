@@ -36,12 +36,10 @@
       property="modifyTime" />
   </resultMap>
 
-  <insert id="addAppInfo" parameterType="com.webank.webase.node.mgr.appintegration.entity.TbAppInfo">
+  <insert id="addAppInfo" parameterType="com.webank.webase.node.mgr.appintegration.entity.TbAppInfo"
+      useGeneratedKeys="true" keyProperty="id" keyColumn="ID">
     INSERT INTO tb_app_info(app_name,app_key,app_secret,app_doc_link,app_icon,app_desc,app_status,app_detail,create_time,modify_time)
     VALUES (#{appName},#{appKey},#{appSecret},#{appDocLink},#{appIcon},#{appDesc},#{appStatus},#{appDetail},now(),now())
-    <selectKey keyProperty="id" order="AFTER" resultType="java.lang.Integer">
-      SELECT LAST_INSERT_ID()
-    </selectKey>
   </insert>
 
   <select id="countOfAppInfo" parameterType="com.webank.webase.node.mgr.appintegration.entity.AppInfoParam"
@@ -74,7 +72,7 @@
       order by modify_time ${flagSortedByTime}
     </if>
     <if test="start != null and pageSize != null">
-      limit #{start},#{pageSize}
+      limit #{pageSize} offset #{start}
     </if>
   </select>
 
@@ -114,7 +112,7 @@
        <if test="appLink != null and appLink != ''">
            ,app_link=#{appLink}
        </if>
-       <if test="appStatus != null and appStatus != ''">
+       <if test="appStatus != null">
            ,app_status=#{appStatus}
        </if>
        <if test="appDesc != null and appDesc != ''">

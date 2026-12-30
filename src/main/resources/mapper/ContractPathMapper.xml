@@ -20,7 +20,17 @@
 
 
   <insert id="add" parameterType="com.webank.webase.node.mgr.contract.entity.TbContractPath">
-    REPLACE INTO tb_contract_path(group_id,contract_path,account,create_time,modify_time)
+    <choose>
+      <when test="_databaseId == 'dm'">
+        MERGE INTO tb_contract_path t USING dual ON (t.group_id = #{groupId} and t.contract_path = #{contractPath})
+        WHEN MATCHED THEN UPDATE SET
+            account = #{account}, create_time = CURRENT_TIMESTAMP,
+            modify_time = CURRENT_TIMESTAMP
+        WHEN NOT MATCHED THEN INSERT
+      </when>
+      <otherwise>REPLACE INTO tb_contract_path</otherwise>
+    </choose>
+    (group_id,contract_path,account,create_time,modify_time)
     VALUES (#{groupId},#{contractPath},#{account}, now(), now())
   </insert>
 
@@ -47,7 +57,7 @@
     delete from tb_contract_path where group_id = #{groupId}
   </delete>
 
-  <select id="listOfContractPath" parameterType="java.lang.Integer"
+  <select id="listOfContractPath"
     resultMap="pathMap">
     select * from tb_contract_path
     where group_id = #{groupId}

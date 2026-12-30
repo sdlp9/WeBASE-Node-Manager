@@ -79,7 +79,7 @@ public interface FrontMapper {
                                  @Param("frontVersion") String frontVersion,
                                  @Param("signVersion") String signVersion );
 
-    @Update({
+    @Select({
             "select count(front_id) from tb_front where host_id = #{hostId}"
     })
     int countByHostId(@Param("hostId") int hostId);

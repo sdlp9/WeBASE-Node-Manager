@@ -28,7 +28,19 @@
 
 
 	<insert id="add" parameterType="com.webank.webase.node.mgr.cert.entity.TbCert">
-		REPLACE INTO tb_cert(finger_print,cert_name,content,cert_type,public_key,address,father,validity_from,validity_to,create_time)
+		<choose>
+		  <when test="_databaseId == 'dm'">
+		    MERGE INTO tb_cert t USING dual ON (t.finger_print = #{fingerPrint})
+		    WHEN MATCHED THEN UPDATE SET
+		        cert_name = #{certName}, content = #{content}, cert_type = #{certType},
+		        public_key = #{publicKey}, address = #{address}, father = #{father},
+		        validity_from = #{validityFrom}, validity_to = #{validityTo},
+		        create_time = CURRENT_TIMESTAMP
+		    WHEN NOT MATCHED THEN INSERT
+		  </when>
+		  <otherwise>REPLACE INTO tb_cert</otherwise>
+		</choose>
+		(finger_print,cert_name,content,cert_type,public_key,address,father,validity_from,validity_to,create_time)
 		VALUES (#{fingerPrint},#{certName},#{content},#{certType},#{publicKey},#{address},#{father},#{validityFrom},#{validityTo},now())
 	</insert>
 

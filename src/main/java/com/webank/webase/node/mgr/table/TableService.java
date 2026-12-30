@@ -16,12 +16,14 @@ package com.webank.webase.node.mgr.table;
 import com.webank.webase.node.mgr.base.code.ConstantCode;
 import com.webank.webase.node.mgr.base.enums.TableName;
 import com.webank.webase.node.mgr.base.exception.NodeMgrException;
-import com.webank.webase.node.mgr.tools.NodeMgrTools;
 import com.webank.webase.node.mgr.table.entity.TbInfo;
+import com.webank.webase.node.mgr.tools.NodeMgrTools;
+import java.net.URI;
 import java.time.Instant;
 import java.util.List;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.ibatis.session.SqlSessionFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -35,12 +37,18 @@ public class TableService {
 
     @Autowired
     private TableMapper tableMapper;
+    @Autowired
+    private SqlSessionFactory sqlSessionFactory;
     @Value("${spring.datasource.url}")
     private String dbUrl;
     @Value("${spring.datasource.username}")
     private String dbUser;
     @Value("${spring.datasource.password}")
     private String dbPwd;
+
+    private boolean isDm() {
+        return "dm".equals(sqlSessionFactory.getConfiguration().getDatabaseId());
+    }
 
     /**
      * create table by groupId
@@ -50,12 +58,23 @@ public class TableService {
             return;
         }
 
-        // tb_block_
-        tableMapper.createTbBlock(TableName.BLOCK.getTableName(groupId));
-        // tb_trans_hash_
-        tableMapper.createTransHash(TableName.TRANS.getTableName(groupId));
-        // tb_user_transaction_monitor_
-        tableMapper.createUserTransactionMonitor(TableName.MONITOR.getTableName(groupId));
+        String block = TableName.BLOCK.getTableName(groupId);
+        String trans = TableName.TRANS.getTableName(groupId);
+        String monitor = TableName.MONITOR.getTableName(groupId);
+        tableMapper.createTbBlock(block);
+        tableMapper.createTransHash(trans);
+        tableMapper.createUserTransactionMonitor(monitor);
+        if (isDm()) {
+            // DM index names must be unique across all groups in the schema.
+            tableMapper.createIndex(block, "block_number");
+            tableMapper.createIndex(trans, "statistics_flag");
+            tableMapper.createIndex(trans, "block_number");
+            tableMapper.createIndex(trans, "trans_number");
+            tableMapper.createIndex(monitor, "user_name");
+            tableMapper.createIndex(monitor, "contract_name");
+            tableMapper.createIndex(monitor, "create_time");
+            tableMapper.createIndex(monitor, "modify_time");
+        }
     }
 
     /**
@@ -104,7 +123,10 @@ public class TableService {
             log.error("fail getDbName. dbUrl is null");
             throw new NodeMgrException(ConstantCode.SYSTEM_EXCEPTION);
         }
-        String subUrl = dbUrl.substring(0, dbUrl.indexOf("?"));
+        if (isDm()) {
+            return dbUser;
+        }
+        String subUrl = StringUtils.substringBefore(dbUrl, "?");
         String dbName = subUrl.substring(subUrl.lastIndexOf("/") + 1);
         return dbName;
     }
@@ -117,9 +139,7 @@ public class TableService {
             log.error("fail getDbName. dbUrl is null");
             throw new NodeMgrException(ConstantCode.SYSTEM_EXCEPTION);
         }
-        String ipAndPort = dbUrl.substring(dbUrl.indexOf("//") + 2, dbUrl.lastIndexOf("/"));
-        String dbIp = ipAndPort.split(":")[0];
-        int dbPort = Integer.valueOf(ipAndPort.split(":")[1]);
-        return new TbInfo(dbIp, dbPort, dbUser, NodeMgrTools.encodedBase64Str(dbPwd));
+        URI uri = URI.create(StringUtils.substringBefore(StringUtils.removeStart(dbUrl, "jdbc:"), "?"));
+        return new TbInfo(uri.getHost(), uri.getPort(), dbUser, NodeMgrTools.encodedBase64Str(dbPwd));
     }
 }

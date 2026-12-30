@@ -99,10 +99,7 @@ public interface NodeMapper {
     TbNode getByNodeIdAndGroupId(@Param("nodeId") String nodeId, @Param("groupId") int groupId);
 
     @Select({
-            " SELECT " +
-            " DISTINCT(node_id), node_ip, p2p_port " +
-            " FROM tb_node  WHERE  group_id IN " +
-                    "( )"
+            "select distinct node_id, node_ip, p2p_port from tb_node where group_id = #{groupId}"
     })
     List<TbNode> select(@Param("groupId") String groupId);
 
@@ -123,12 +120,12 @@ public interface NodeMapper {
      */
     int getHighestBlockHeight(@Param("groupId") Integer groupId);
 
-    @Select({"select city,count(distinct(node_id)) from tb_node",
+    @Select({"select city,count(distinct node_id) as node_count from tb_node",
         "where city is not NULL",
         "group by city"})
     @Results({
         @Result(column = "city", property = "city", jdbcType = JdbcType.VARCHAR),
-        @Result(column = "count(distinct(node_id))", property = "count", jdbcType = JdbcType.INTEGER)
+        @Result(column = "node_count", property = "count", jdbcType = JdbcType.INTEGER)
     })
     List<RspCity> selectCityAndNodeNum();
 

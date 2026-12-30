@@ -31,18 +31,28 @@
     select min(block_number) from ${tableName}
   </select>
 
-  <insert id="add">
-    insert ignore into ${tableName}
+  <sql id="insertValues">
     (pk_hash,block_number,block_timestamp,trans_count,sealer_index,create_time,modify_time,gas_used)
     values
-    (#{block.pkHash},#{block.blockNumber},#{block.blockTimestamp},#{block.transCount},#{block.sealerIndex},NOW(),NOW(),#{block.gasUsed})
+    (#{block.pkHash},#{block.blockNumber},#{block.blockTimestamp},#{block.transCount},#{block.sealerIndex},CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,#{block.gasUsed})
+  </sql>
+
+  <insert id="add" databaseId="dm">
+    MERGE INTO ${tableName} t USING dual ON (t.pk_hash = #{block.pkHash})
+    WHEN NOT MATCHED THEN INSERT
+    <include refid="insertValues"/>
+  </insert>
+
+  <insert id="add" databaseId="mysql">
+    INSERT IGNORE INTO ${tableName}
+    <include refid="insertValues"/>
   </insert>
 
   <update id="update">
-    update ${tableName} set sealer = #{block.sealer} where pk_hash=#{block.pkHash};
+    update ${tableName} set sealer = #{block.sealer} where pk_hash=#{block.pkHash}
   </update>
 
-  <select id="getList" parameterType="com.webank.webase.node.mgr.block.entity.BlockListParam"
+  <select id="getList"
     resultMap="blockMap">
     select * from ${tableName} where 1=1
     <if test="param.pkHash != null and param.pkHash != ''">
@@ -62,7 +72,7 @@
     </if>
 
     <if test="param.start != null and param.pageSize != null">
-      limit #{param.start},#{param.pageSize}
+      limit #{param.pageSize} offset #{param.start}
     </if>
   </select>
 
@@ -82,8 +92,9 @@
   </select>
 
   <delete id="remove">
-    DELETE tb from ${tableName} as tb,(SELECT max(block_number) maxBlock FROM ${tableName}) AS tmp
-    where tb.block_number &lt;= tmp.maxBlock - ${blockRetainMax}
+    delete from ${tableName}
+    where block_number &lt;= (select maxBlock from
+      (select max(block_number) maxBlock from ${tableName}) tmp) - #{blockRetainMax}
   </delete>
 
   <select id="getBlockByBlockNumber" resultMap="blockMap">

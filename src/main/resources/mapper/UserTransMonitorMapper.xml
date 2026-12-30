@@ -30,6 +30,14 @@
   </resultMap>
 
 
+  <sql id="sameSecond" databaseId="dm">
+    to_char(create_time, 'YYYY-MM-DD HH24:MI:SS') =
+    to_char(cast(#{monitor.createTime} as timestamp), 'YYYY-MM-DD HH24:MI:SS')
+  </sql>
+  <sql id="sameSecond" databaseId="mysql">
+    DATE_FORMAT(create_time,'%Y-%m-%d %H:%i:%s') = DATE_FORMAT(#{monitor.createTime},'%Y-%m-%d %H:%i:%s')
+  </sql>
+
   <insert id="add">
         insert into ${tableName}
         (user_name,user_type,contract_name,contract_address,interface_name,trans_type,
@@ -49,7 +57,7 @@
             modify_time = #{monitor.modifyTime}
         where user_name = #{monitor.userName}
           and contract_name = #{monitor.contractName}
-          and DATE_FORMAT(create_time,'%Y-%m-%d %H:%i:%s') = DATE_FORMAT(#{monitor.createTime},'%Y-%m-%d %H:%i:%s')
+          and <include refid="sameSecond"/>
           and user_type = #{monitor.userType}
           and contract_address = #{monitor.contractAddress}
           and interface_name = #{monitor.interfaceName}
@@ -79,7 +87,7 @@
 		from ${tableName}
 		where user_name = #{monitor.userName}
 		  and contract_name = #{monitor.contractName}
-		  and DATE_FORMAT(create_time,'%Y-%m-%d %H:%i:%s') = DATE_FORMAT(#{monitor.createTime},'%Y-%m-%d %H:%i:%s')
+		  and <include refid="sameSecond"/>
 		  and user_type = #{monitor.userType}
 		  and contract_address = #{monitor.contractAddress}
 		  and interface_name = #{monitor.interfaceName}
@@ -101,15 +109,15 @@
   </select>
 
   <select id="countOfMonitorTrans" parameterType="Map" resultType="java.lang.Integer">
-    select IFNULL(sum(trans_count),0) from ${tableName} where 1=1
+    select coalesce(sum(trans_count),0) from ${tableName} where 1=1
     <if test="userName != null and userName != ''">
       and user_name = #{userName}
     </if>
     <if test="startDate != null and startDate != ''">
-      <![CDATA[ and DATE_FORMAT(modify_time,'%Y-%m-%d') >= STR_TO_DATE(#{startDate},'%Y-%m-%d') ]]>
+      and cast(modify_time as date) &gt;= cast(#{startDate} as date)
     </if>
     <if test="endDate != null and endDate != ''">
-      <![CDATA[ and DATE_FORMAT(modify_time,'%Y-%m-%d') <= STR_TO_DATE(#{endDate},'%Y-%m-%d') ]]>
+      and cast(modify_time as date) &lt;= cast(#{endDate} as date)
     </if>
     <if test="interfaceName != null and interfaceName != ''">
       and interface_name = #{interfaceName}
@@ -127,10 +135,10 @@
       and user_name = #{userName}
     </if>
     <if test="startDate != null and startDate != ''">
-      <![CDATA[ and DATE_FORMAT(modify_time,'%Y-%m-%d') >= STR_TO_DATE(#{startDate},'%Y-%m-%d') ]]>
+      and cast(modify_time as date) &gt;= cast(#{startDate} as date)
     </if>
     <if test="endDate != null and endDate != ''">
-      <![CDATA[ and DATE_FORMAT(modify_time,'%Y-%m-%d') <= STR_TO_DATE(#{endDate},'%Y-%m-%d') ]]>
+      and cast(modify_time as date) &lt;= cast(#{endDate} as date)
     </if>
     <if test="interfaceName != null and interfaceName != ''">
       and interface_name = #{interfaceName}
@@ -156,7 +164,7 @@
     </if>
     group by user_name
     <if test="start != null and pageSize != null">
-      limit #{start},#{pageSize}
+      limit #{pageSize} offset #{start}
     </if>
   </select>
 
@@ -179,7 +187,7 @@
     </if>
     group by contract_address
     <if test="start != null and pageSize != null">
-      limit #{start},#{pageSize}
+      limit #{pageSize} offset #{start}
     </if>
   </select>
 
@@ -195,7 +203,7 @@
   <delete id="deleteAndRetainMax">
    DELETE from ${tableName} where create_time not in(
     select t.create_time from(
-      select create_time from ${tableName} ORDER BY create_time DESC LIMIT ${monitorInfoRetainMax}) t
-    ) and user_type=0 and trans_unusual_type=0;
+      select create_time from ${tableName} ORDER BY create_time DESC LIMIT #{monitorInfoRetainMax}) t
+    ) and user_type=0 and trans_unusual_type=0
   </delete>
 </mapper>

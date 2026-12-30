@@ -51,7 +51,7 @@
   <select id="queryByAccount" resultType="com.webank.webase.node.mgr.account.entity.TbAccountInfo">
     select
     <include refid="QUERY_ROW_COLUMN"/>
-    from tb_account_info a left join tb_role b on(a.role_id=b.role_id) where BINARY a.account =
+    from tb_account_info a left join tb_role b on(a.role_id=b.role_id) where <if test="_databaseId != 'dm'">BINARY</if> a.account =
     #{account}
     limit 1
   </select>
@@ -59,7 +59,7 @@
   <select id="countOfAccount" resultType="java.lang.Integer">
     select count(1) from tb_account_info where 1=1
     <if test="account != null and account != ''">
-      and BINARY account = #{account}
+      and <if test="_databaseId != 'dm'">BINARY</if> account = #{account}
     </if>
   </select>
 
@@ -76,7 +76,7 @@
       order by a.modify_time ${param.flagSortedByTime}
     </if>
     <if test="param.start != null and param.pageSize != null">
-      limit #{param.start},#{param.pageSize}
+      limit #{param.pageSize} offset #{param.start}
     </if>
   </select>
 

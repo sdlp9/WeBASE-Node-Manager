@@ -11,7 +11,6 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Result;
 import org.apache.ibatis.annotations.Results;
 import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.SelectKey;
 import org.apache.ibatis.annotations.UpdateProvider;
 import org.apache.ibatis.type.JdbcType;
 
@@ -24,10 +23,10 @@ public interface TbStatMapper {
      * Delete block height.
      */
     @Delete({
-        "delete tb from tb_stat as tb,",
-        "(SELECT max(block_number) maxBlock FROM tb_stat where group_id = #{groupId}) AS tmp",
-        "where tb.group_id = #{groupId}",
-        " and tb.block_number <= tmp.maxBlock - ${blockRetainMax}"})
+        "delete from tb_stat where group_id = #{groupId}",
+        "and block_number <= (select maxBlock from",
+        "(select max(block_number) maxBlock from tb_stat where group_id = #{groupId}) tmp)",
+        "- #{blockRetainMax}"})
     Integer remove(@Param("groupId") Integer groupId, @Param("blockRetainMax") BigInteger blockRetainMax);
 
     @Select({"select ", TbStatSqlProvider.ALL_COLUMN_FIELDS,
@@ -62,7 +61,7 @@ public interface TbStatMapper {
      * @mbg.generated
      */
     @InsertProvider(type = TbStatSqlProvider.class, method = "insertSelective")
-    @SelectKey(statement = "SELECT LAST_INSERT_ID()", keyProperty = "id", before = false, resultType = Integer.class)
+    @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "ID")
     int insertSelective(TbStat record);
 
     /**
@@ -90,7 +89,7 @@ public interface TbStatMapper {
      *
      * @mbg.generated
      */
-    @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
+    @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "ID")
     @Insert({ "<script>", "insert into tb_stat (group_id, ", "block_cycle, tps, ", "block_number, block_size, ", "stat_timestamp, create_time, ", "modify_time)", "values<foreach collection=\"list\" item=\"detail\" index=\"index\" separator=\",\">(#{detail.groupId,jdbcType=INTEGER}, ", "#{detail.blockCycle,jdbcType=DOUBLE}, #{detail.tps,jdbcType=INTEGER}, ", "#{detail.blockNumber,jdbcType=INTEGER}, #{detail.blockSize,jdbcType=INTEGER}, ", "#{detail.statTimestamp,jdbcType=VARCHAR}, #{detail.createTime,jdbcType=TIMESTAMP}, ", "#{detail.modifyTime,jdbcType=TIMESTAMP})</foreach></script>" })
     int batchInsert(java.util.List<TbStat> list);
 }

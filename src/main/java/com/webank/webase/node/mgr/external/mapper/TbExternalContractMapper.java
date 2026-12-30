@@ -12,7 +12,6 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Result;
 import org.apache.ibatis.annotations.Results;
 import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.SelectKey;
 import org.apache.ibatis.annotations.SelectProvider;
 import org.apache.ibatis.annotations.UpdateProvider;
 import org.apache.ibatis.type.JdbcType;
@@ -55,7 +54,7 @@ public interface TbExternalContractMapper {
      * @mbg.generated
      */
     @InsertProvider(type = TbExternalContractSqlProvider.class, method = "insertSelective")
-    @SelectKey(statement = "SELECT LAST_INSERT_ID()", keyProperty = "id", before = false, resultType = Integer.class)
+    @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "ID")
     int insertSelective(TbExternalContract record);
 
     /**
@@ -83,7 +82,7 @@ public interface TbExternalContractMapper {
      *
      * @mbg.generated
      */
-    @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
+    @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "ID")
     @Insert({ "<script>", "insert into tb_external_contract (group_id, ", "contract_address, deploy_address, ", "deploy_tx_hash, deploy_time, ", "contract_status, contract_type, ", "contract_name, contract_version, ", "create_time, modify_time, ", "contract_bin, contract_abi, ", "bytecode_bin, description)", "values<foreach collection=\"list\" item=\"detail\" index=\"index\" separator=\",\">(#{detail.groupId,jdbcType=INTEGER}, ", "#{detail.contractAddress,jdbcType=VARCHAR}, #{detail.deployAddress,jdbcType=VARCHAR}, ", "#{detail.deployTxHash,jdbcType=VARCHAR}, #{detail.deployTime,jdbcType=TIMESTAMP}, ", "#{detail.contractStatus,jdbcType=INTEGER}, #{detail.contractType,jdbcType=TINYINT}, ", "#{detail.contractName,jdbcType=VARCHAR}, #{detail.contractVersion,jdbcType=VARCHAR}, ", "#{detail.createTime,jdbcType=TIMESTAMP}, #{detail.modifyTime,jdbcType=TIMESTAMP}, ", "#{detail.contractBin,jdbcType=LONGVARCHAR}, #{detail.contractAbi,jdbcType=LONGVARCHAR}, ", "#{detail.bytecodeBin,jdbcType=LONGVARCHAR}, #{detail.description,jdbcType=LONGVARCHAR})</foreach></script>" })
     int batchInsert(java.util.List<TbExternalContract> list);
 }

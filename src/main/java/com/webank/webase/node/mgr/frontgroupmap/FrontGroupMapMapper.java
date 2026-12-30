@@ -18,6 +18,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 import org.springframework.stereotype.Repository;
 
 import com.webank.webase.node.mgr.frontgroupmap.entity.FrontGroup;
@@ -62,13 +63,13 @@ public interface FrontGroupMapMapper {
     })
     List<TbFrontGroupMap> selectListByGroupId(@Param("groupId") int groupId);
 
-    @Select({
+    @Update({
         "update tb_front_group_map set modify_time = now(),status=#{status} where front_id=#{frontId}"
     })
     void updateAllGroupsStatus(@Param("frontId") int frontId, @Param("status") int status);
 
-    @Select({
-            "update tb_front_group_map set modify_time = now(),status=#{status} where front_id=#{frontId} and group_id=${groupId}"
+    @Update({
+            "update tb_front_group_map set modify_time = now(),status=#{status} where front_id=#{frontId} and group_id=#{groupId}"
     })
     void updateOneGroupStatus(@Param("frontId") int frontId,@Param("status") int status,@Param("groupId") int groupId);
 }

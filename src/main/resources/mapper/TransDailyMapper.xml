@@ -12,7 +12,11 @@
   </resultMap>
 
   <select id="listSeventDayOfTransDaily" resultMap="seventDayOfTransMap">
-		select group_id,trans_day,trans_count from tb_trans_daily where group_id = #{groupId} and trans_day &gt;= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+		select group_id,trans_day,trans_count from tb_trans_daily where group_id = #{groupId} and trans_day &gt;=
+        <choose>
+          <when test="_databaseId == 'dm'">TRUNC(SYSDATE) - 7</when>
+          <otherwise>DATE_SUB(CURDATE(), INTERVAL 7 DAY)</otherwise>
+        </choose>
 	</select>
 
   <update id="updateTransDaily">
@@ -20,10 +24,21 @@
 		where group_id=#{groupId} and trans_day=#{transDay} and block_number=#{oldBlockNumber}
 	</update>
 
-  <insert id="addTransDailyRow" parameterType="com.webank.webase.node.mgr.transdaily.TbTransDaily">
-		insert ignore into tb_trans_daily(group_id,trans_day,trans_count,block_number,create_time,modify_time)
-		values(#{groupId},#{transDay},#{transCount},#{blockNumber},NOW(),NOW())
-	</insert>
+  <sql id="insertValues">
+    (group_id,trans_day,trans_count,block_number,create_time,modify_time)
+    values(#{groupId},#{transDay},#{transCount},#{blockNumber},CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+  </sql>
+
+  <insert id="addTransDailyRow" parameterType="com.webank.webase.node.mgr.transdaily.TbTransDaily" databaseId="dm">
+    MERGE INTO tb_trans_daily t USING dual ON (t.group_id = #{groupId} AND t.trans_day = #{transDay})
+    WHEN NOT MATCHED THEN INSERT
+    <include refid="insertValues"/>
+  </insert>
+
+  <insert id="addTransDailyRow" parameterType="com.webank.webase.node.mgr.transdaily.TbTransDaily" databaseId="mysql">
+    INSERT IGNORE INTO tb_trans_daily
+    <include refid="insertValues"/>
+  </insert>
 
   <select id="queryMaxBlockByGroup" parameterType="java.lang.Integer"
     resultType="java.math.BigInteger">
